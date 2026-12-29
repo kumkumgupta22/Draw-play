@@ -2,7 +2,12 @@ import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Icon } from './Icons';
 import { Game } from './Game';
-import { colors, detect, kinds, labels, sample, type Item, type Kind } from './level';
+import { TopDown } from './TopDown';
+import { ProjectDialog } from './ProjectDialog';
+import { SketchPad } from './SketchPad';
+import { colors, detect, detectPencil, kinds, labels, type Item, type Kind } from './level';
+import { drawingFor, example, modes, type Mode } from './modes';
+import { readProjects, readShared, shareUrl, writeProjects, type Project } from './projects';
 import './style.css';
 
 function Shape({ kind }: { kind: Kind }) {
@@ -13,9 +18,19 @@ function Shape({ kind }: { kind: Kind }) {
 }
 
 function App() {
-  const [items, setItems] = useState<Item[]>(sample.map(i => ({ ...i })));
-  const [image, setImage] = useState('/sample-drawing.svg');
-  const [filename, setFilename] = useState('Example drawing');
+  const [shared] = useState(readShared);
+  const [mode, setMode] = useState<Mode>(shared?.mode ?? 'platformer');
+  const [items, setItems] = useState<Item[]>(() => shared?.items ?? example('platformer').items);
+  const [image, setImage] = useState(() => shared ? drawingFor(shared.items) : '/sample-drawing.svg');
+  const [filename, setFilename] = useState(shared?.name ?? 'Example drawing');
+  const [name, setName] = useState(shared?.name ?? 'Untitled level');
+  const [isExample, setIsExample] = useState(!shared);
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [projects, setProjects] = useState<Project[]>(readProjects);
+  const [dialog, setDialog] = useState<'save' | 'library' | 'share' | null>(null);
+  const [notice, setNotice] = useState('');
+  const [scanStyle, setScanStyle] = useState<'color' | 'pencil'>('color');
+  const [sketching, setSketching] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [regions, setRegions] = useState(false);
   const [guide, setGuide] = useState(false);
@@ -29,6 +44,34 @@ function App() {
   const svg = useRef<SVGSVGElement>(null);
   const gameSection = useRef<HTMLElement>(null);
   const active = items.find(i => i.id === selected);
+
+  function changed() { setIsExample(false); setPlaying(false); setNotice(''); }
+  function changeMode(next: Mode) {
+    if (next === mode) return;
+    setMode(next); setPlaying(false); setSelected(null); setNotice('');
+    if (isExample) {
+      const ex = example(next); setItems(ex.items); setImage(ex.image);
+      setFilename('Example drawing'); setRegions(false);
+    }
+  }
+  function saveProject(projectName: string) {
+    const id = projectId ?? crypto.randomUUID();
+    const p: Project = { id, name: projectName, mode, items, image, updated: Date.now() };
+    const next = [p, ...projects.filter(x => x.id !== id)];
+    try { writeProjects(next); setProjects(next); setProjectId(id); setName(projectName); setDialog(null); setNotice('Project saved on this device.'); }
+    catch { setNotice('Storage is full. Download a level file from Share to keep a copy.'); setDialog(null); }
+  }
+  function removeProject(id: string) {
+    const next = projects.filter(p => p.id !== id);
+    try { writeProjects(next); setProjects(next); if (projectId === id) setProjectId(null); }
+    catch { setNotice('Could not update local storage.'); setDialog(null); }
+  }
+  function openLevel(level: { name: string; mode: Mode; items: Item[] }, p?: Project) {
+    setMode(level.mode); setItems(level.items.map(i => ({ ...i }))); setName(level.name);
+    setImage(p?.image ?? drawingFor(level.items)); setFilename(p ? p.name : 'Imported level');
+    setProjectId(p?.id ?? null); setIsExample(false); setPlaying(false); setSelected(null);
+    setRegions(true); setDialog(null); setNotice('Level opened in the studio.');
+  }
 
   function loadFile(file?: File) {
     if (!file) return;
@@ -45,7 +88,8 @@ function App() {
         const scale = Math.min(800 / img.width, 440 / img.height);
         const w = img.width * scale, h = img.height * scale;
         ctx.drawImage(img, (800 - w) / 2, (440 - h) / 2, w, h);
-        setItems(detect(ctx)); setImage(canvas.toDataURL('image/png')); setFilename(file.name);
+        setItems(scanStyle === 'pencil' ? detectPencil(ctx) : detect(ctx)); setImage(canvas.toDataURL('image/jpeg', .82)); setFilename(file.name);
+        changed();
         setSelected(null); setRegions(true); setPlaying(false);
       } catch { setError('This image could not be processed. Try another photo.'); }
       finally { URL.revokeObjectURL(url); setBusy(false); }
@@ -54,8 +98,29 @@ function App() {
     img.src = url;
   }
   function resetSample() {
-    setItems(sample.map(i => ({ ...i }))); setImage('/sample-drawing.svg'); setFilename('Example drawing');
+    const ex = example(mode); setItems(ex.items); setImage(ex.image); setFilename('Example drawing');
     setSelected(null); setRegions(false); setPlaying(false); setError('');
+    setIsExample(true); setProjectId(null); setName('Untitled level'); setNotice('');
+  }
+  function rescan() {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas'); canvas.width = 800; canvas.height = 440;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+        ctx.drawImage(img, 0, 0, 800, 440);
+        setItems(scanStyle === 'pencil' ? detectPencil(ctx) : detect(ctx));
+        setSelected(null); setRegions(true); changed(); setError('');
+      } catch { setError('Could not scan this drawing.'); }
+    };
+    img.onerror = () => setError('Could not open this drawing.');
+    img.src = image;
+  }
+  function useSketch(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    setItems(scanStyle === 'pencil' ? detectPencil(ctx) : detect(ctx));
+    setImage(canvas.toDataURL('image/png')); setFilename('Digital sketch');
+    setSelected(null); setRegions(true); setSketching(false); changed(); setError('');
   }
   function selectKind(kind: Kind) {
     const matching = items.filter(i => i.kind === kind);
@@ -66,7 +131,7 @@ function App() {
   function addObject() {
     const id = Math.max(0, ...items.map(i => i.id)) + 1;
     setItems(old => [...old, { id, kind: addKind, x: 365, y: 185, w: addKind === 'platform' ? 100 : 32, h: addKind === 'platform' ? 18 : 32 }]);
-    setSelected(id); setRegions(true);
+    setSelected(id); setRegions(true); changed();
   }
   function point(e: React.PointerEvent<SVGElement>) {
     const rect = svg.current!.getBoundingClientRect();
@@ -80,7 +145,7 @@ function App() {
     <header className="topbar">
       <div className="topbar-inner">
         <div className="brand"><span className="brand-mark"><Icon name="logo" size={27}/></span><span>Draw <i>&</i> Play</span></div>
-        <div className="top-actions"><span className="studio-tag"><span/> Creative Studio</span><button className="help-button" onClick={() => setGuide(true)}><Icon name="help" size={18}/> How it works</button></div>
+        <div className="top-actions"><span className="studio-tag"><span/> Creative Studio</span><button className="help-button" onClick={() => setDialog('library')}><Icon name="layers" size={18}/> Library</button><button className="help-button" onClick={() => setGuide(true)}><Icon name="help" size={18}/> How it works</button></div>
       </div>
     </header>
     <main className="shell">
@@ -101,8 +166,18 @@ function App() {
         </svg>
         <div className="eyebrow"><Icon name="spark" size={15}/> CREATIVE WORKSPACE</div>
         <h1>Draw it. <span>Play it.</span></h1>
-        <p>Turn a sketch on paper into a playable platform game.</p>
+        <p>Turn a sketch on paper into a playable game.</p>
       </section>
+      <section className="mode-section" aria-label="Game mode">
+        <div className="mode-title"><strong>Choose a game</strong><span>Pick how your drawing plays.</span></div>
+        <div className="mode-options">{modes.map(m => <button key={m.id} className={`mode-option ${mode === m.id ? 'selected' : ''}`} aria-pressed={mode === m.id} onClick={() => changeMode(m.id)}>
+          <strong>{m.name}</strong><small>{m.description}</small></button>)}</div>
+      </section>
+      <div className="project-bar"><span>Current project <strong>{name}</strong></span>
+        <div><button className="secondary" onClick={() => setDialog('save')} disabled={!items.length}>Save project</button>
+          <button className="secondary" onClick={() => setDialog('share')} disabled={!items.length}>Share level</button></div>
+      </div>
+      {notice && <p className="notice" role="status">{notice}</p>}
       <div className="steps" aria-label="Creation steps">
         <div className="step current"><b>01</b> Scan drawing</div><span className="step-line"/>
         <div className={`step ${regions ? 'current' : ''}`}><b>02</b> Review objects</div><span className="step-line"/>
@@ -121,7 +196,7 @@ function App() {
               onPointerMove={e => {
                 if (!drag.current) return;
                 const p = point(e), d = drag.current;
-                setItems(old => old.map(i => i.id === d.id ? { ...i, x: Math.max(0, Math.min(800 - i.w, p.x - d.dx)), y: Math.max(0, Math.min(440 - i.h, p.y - d.dy)) } : i));
+                setItems(old => old.map(i => i.id === d.id ? { ...i, x: Math.max(0, Math.min(800 - i.w, p.x - d.dx)), y: Math.max(0, Math.min(440 - i.h, p.y - d.dy)) } : i)); changed();
               }}
               onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
               {regions && items.map(i => <rect key={i.id} x={i.x} y={i.y} width={i.w} height={i.h} rx="4"
@@ -138,9 +213,13 @@ function App() {
           <div className="upload-actions">
             <button className="secondary" onClick={() => upload.current?.click()}><Icon name="upload"/> Upload image</button>
             <button className="secondary" onClick={() => camera.current?.click()}><Icon name="camera"/> Use camera</button>
+            <button className="secondary" onClick={() => setSketching(true)}><Icon name="logo"/> Draw here</button>
             <input ref={upload} type="file" accept="image/*" hidden onChange={e => { loadFile(e.target.files?.[0]); e.target.value = ''; }}/>
             <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={e => { loadFile(e.target.files?.[0]); e.target.value = ''; }}/>
           </div>
+          <div className="scan-options"><label>Scan style <select value={scanStyle} onChange={e => setScanStyle(e.target.value as 'color' | 'pencil')}>
+            <option value="color">Color coded</option><option value="pencil">Pencil shapes</option></select></label>
+            <button className="text-button" onClick={rescan}>Rescan drawing</button></div>
           {busy && <p role="status">Scanning drawing…</p>}
           {error && <p className="error" role="alert">{error}</p>}
         </section>
@@ -160,12 +239,18 @@ function App() {
           </div>
           {active && <div className="edit-box">
             <label>Selected object
-              <select value={active.kind} onChange={e => setItems(old => old.map(i => i.id === active.id ? { ...i, kind: e.target.value as Kind } : i))}>
+              <select value={active.kind} onChange={e => { setItems(old => old.map(i => i.id === active.id ? { ...i, kind: e.target.value as Kind } : i)); changed(); }}>
                 {kinds.map(k => <option key={k} value={k}>{labels[k]}</option>)}
               </select>
             </label>
-            <button className="icon-button" aria-label="Delete selected object" onClick={() => { setItems(old => old.filter(i => i.id !== selected)); setSelected(null); }}><Icon name="trash" size={17}/></button>
+            <button className="icon-button" aria-label="Delete selected object" onClick={() => { setItems(old => old.filter(i => i.id !== selected)); setSelected(null); changed(); }}><Icon name="trash" size={17}/></button>
           </div>}
+          {active && <div className="size-fields">{(['w','h'] as const).map(key => <label key={key}>{key === 'w' ? 'Width' : 'Height'}
+            <input type="number" min="2" max={key === 'w' ? 800-active.x : 440-active.y} value={Math.round(active[key])}
+              onChange={e => {
+                const n = Number(e.target.value), max = key === 'w' ? 800-active.x : 440-active.y;
+                if (n >= 2 && n <= max) { setItems(old => old.map(i => i.id === active.id ? { ...i, [key]: n } : i)); changed(); }
+              }}/></label>)}</div>}
           <div className="add-row">
             <select aria-label="Object type to add" value={addKind} onChange={e => setAddKind(e.target.value as Kind)}>{kinds.map(k => <option key={k} value={k}>{labels[k]}</option>)}</select>
             <button className="text-button" onClick={addObject}><Icon name="plus" size={16}/> Add object</button>
@@ -179,14 +264,14 @@ function App() {
       {playing && <section className="panel play-panel" ref={gameSection}>
         <div className="play-heading"><div className="panel-heading"><div className="heading-icon"><Icon name="play"/></div><div><div className="kicker">STEP 03</div><h2>Your playable level</h2></div></div>
           <button className="secondary" onClick={() => setPlaying(false)}>Close level</button></div>
-        <Game items={items}/>
+        {mode === 'platformer' ? <Game items={items}/> : <TopDown items={items} mode={mode}/>}
       </section>}
       <section className="guide-strip">
         <div className="strip-icon"><Icon name="grid" size={20}/></div>
         <div><strong>Drawing guide</strong><p>Use these colors for the clearest scan.</p></div>
         <div className="legend">{kinds.map(k => <span key={k}><Shape kind={k}/>{labels[k]}</span>)}</div>
       </section>
-      <footer>Draw & Play <span>·</span> Creative Studio prototype</footer>
+      <footer>Draw & Play <span>·</span> Creative Studio</footer>
     </main>
     {guide && <div className="modal-backdrop" onClick={() => setGuide(false)}>
       <section className="modal" role="dialog" aria-modal="true" aria-labelledby="guide-title" onClick={e => e.stopPropagation()}>
@@ -194,10 +279,16 @@ function App() {
         <ol><li>Draw a blue player, black platforms, yellow coins, red hazards and a green finish flag on white paper.</li>
           <li>Upload a clear photo or use your camera. Keep the page flat and well lit.</li>
           <li>Review detected objects. Select a region to change its type, drag it to move it, or delete it.</li>
-          <li>Generate the level. Move with arrow keys or A and D, and jump with Space or W.</li></ol>
+          <li>Choose Platformer, Maze or Racer. Black platforms become walls in top-down games.</li>
+          <li>Generate the level. Use the arrow keys or WASD. In Platformer, jump with Space or W.</li>
+          <li>Save projects in your browser or share a link to the layout. Pencil shapes use approximate recognition, so check the detected objects.</li></ol>
         <button className="primary" onClick={() => setGuide(false)}>Got it</button>
       </section>
     </div>}
+    {dialog && <ProjectDialog key={dialog} view={dialog} name={name} mode={mode} items={items}
+      url={shareUrl(name, mode, items)} projects={projects} close={() => setDialog(null)}
+      save={saveProject} remove={removeProject} load={p => openLevel(p, p)} imported={level => openLevel(level)}/>}
+    {sketching && <SketchPad close={() => setSketching(false)} apply={useSketch}/>}
   </div>;
 }
 

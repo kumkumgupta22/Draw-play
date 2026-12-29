@@ -132,3 +132,60 @@ kbd { padding: 2px 5px; border: 1px solid #d9d2e4; background: #f5f1fc; border-r
   .game-controls { flex-wrap: wrap; }
   .game-controls > span { width: 100%; }
 }
+
+.mode-section { display: flex; align-items: center; gap: 22px; padding: 15px 18px; border: 1px solid #ded6ef; border-radius: 15px; background: #f0eafb; margin-bottom: 14px; }
+.mode-title { display: grid; gap: 3px; min-width: 135px; }
+.mode-title strong { font-size: 16px; }
+.mode-title span, .mode-option small { color: #6a607c; font-size: 12px; }
+.mode-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex: 1; }
+.mode-option { display: grid; gap: 2px; text-align: left; border: 1px solid #dcd2ec; background: #fffefa; border-radius: 10px; padding: 9px 13px; color: #363049; }
+.mode-option strong { font-size: 14px; }
+.mode-option.selected { border-color: #7453da; background: #6948d8; color: white; box-shadow: 0 2px 0 #5033b2; }
+.mode-option.selected small { color: #eee8ff; }
+.project-bar, .project-bar > div, .scan-options, .scan-options label, .size-fields, .library-row { display: flex; align-items: center; }
+.project-bar { justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.project-bar > span { font-size: 12px; color: #716a7d; }
+.project-bar strong { color: #39314d; margin-left: 5px; font-size: 14px; }
+.project-bar > div { gap: 8px; }
+.project-bar .secondary { padding: 7px 11px; font-size: 13px; }
+.notice { background: #e1f1e6; color: #306648; border-radius: 9px; padding: 9px 12px; font-size: 13px; margin-bottom: 12px; }
+.scan-options { justify-content: space-between; gap: 8px; margin-top: 13px; flex-wrap: wrap; }
+.scan-options label { gap: 8px; font-size: 12px; color: #625c74; font-weight: 650; }
+.size-fields { gap: 8px; margin-top: 8px; }
+.size-fields label { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #625c74; }
+.size-fields input { width: 58px; padding: 5px; border: 1px solid #dcd7e4; border-radius: 6px; background: #fffefa; color: #363049; }
+.project-modal { max-height: min(85vh, 700px); overflow-y: auto; }
+.project-modal p { color: #625c74; line-height: 1.5; font-size: 14px; margin: 12px 0; }
+.field { display: grid; gap: 6px; font-size: 13px; font-weight: 700; margin: 14px 0; color: #514767; }
+.field input, .field textarea { width: 100%; font: inherit; color: #363049; background: #fffefa; border: 1px solid #d4cbe1; border-radius: 9px; padding: 10px; }
+.field textarea { resize: vertical; min-height: 75px; font-size: 12px; font-weight: 400; }
+.library-list { display: grid; gap: 8px; margin: 12px 0; }
+.library-row { gap: 8px; border: 1px solid #e1dce8; border-radius: 10px; padding: 10px; }
+.library-row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.library-row small { display: block; color: #6e657b; margin-top: 3px; }
+.library-row .secondary { padding: 6px 9px; }
+.empty-library { padding: 16px; background: #f4f0fa; border-radius: 10px; color: #645b74; font-size: 14px; }
+.import-label { display: inline-flex; cursor: pointer; }
+.download-button { margin-top: 12px; }
+.dialog-message { color: #4c3696 !important; }
+.sketch-modal { width: min(850px, 100%); max-height: 92vh; overflow-y: auto; }
+.sketch-modal p { color: #625c74; font-size: 14px; margin: 12px 0; }
+.sketch-tools, .sketch-tools label, .swatches, .sketch-actions { display: flex; align-items: center; gap: 10px; }
+.sketch-tools { flex-wrap: wrap; justify-content: space-between; margin: 12px 0; }
+.sketch-tools label { font-size: 13px; font-weight: 650; }
+.swatches button { width: 28px; height: 28px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #c7bfd4; }
+.swatches button[aria-pressed="true"] { box-shadow: 0 0 0 3px #6948d8; }
+.sketch-canvas { display: block; width: 100%; aspect-ratio: 800 / 440; border: 1px solid #d5cce4; border-radius: 10px; background: white; touch-action: none; cursor: crosshair; }
+.sketch-actions { justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.upload-actions { flex-wrap: wrap; }
+.upload-actions .secondary { flex: 1 1 110px; }
+@media (max-width: 700px) {
+  .mode-section { display: grid; gap: 10px; padding: 12px; }
+  .mode-title { display: flex; align-items: baseline; gap: 8px; }
+  .mode-option { padding: 8px; }
+  .mode-option small { font-size: 10px; }
+  .top-actions { gap: 6px; }
+  .help-button { padding: 7px 8px; font-size: 11px; gap: 4px; }
+  .help-button svg { width: 15px; height: 15px; }
+  .brand { gap: 7px; white-space: nowrap; }
+}

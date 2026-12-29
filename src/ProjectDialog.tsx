@@ -1,0 +1,61 @@
+import { useState } from 'react';
+import { downloadLevel, validateLevel, type Project } from './projects';
+import { modes, type Mode } from './modes';
+import type { Item } from './level';
+
+type Props = {
+  view: 'save' | 'library' | 'share'; name: string; mode: Mode; items: Item[]; url: string;
+  projects: Project[]; close: () => void; save: (name: string) => void;
+  load: (p: Project) => void; remove: (id: string) => void;
+  imported: (level: NonNullable<ReturnType<typeof validateLevel>>) => void;
+};
+export function ProjectDialog(p: Props) {
+  const [name, setName] = useState(p.name);
+  const [message, setMessage] = useState('');
+  async function copy() {
+    try { await navigator.clipboard.writeText(p.url); setMessage('Link copied.'); }
+    catch { setMessage('Select and copy the link below.'); }
+  }
+  async function importFile(file?: File) {
+    if (!file) return;
+    try {
+      const level = validateLevel(JSON.parse(await file.text()));
+      if (!level) throw new Error('Invalid level');
+      p.imported(level);
+    } catch { setMessage('Choose a valid Draw & Play level JSON file.'); }
+  }
+  return <div className="modal-backdrop" onClick={p.close}>
+    <section className="modal project-modal" role="dialog" aria-modal="true" aria-labelledby="project-title" onClick={e => e.stopPropagation()}>
+      <div className="modal-head"><h2 id="project-title">{p.view === 'save' ? 'Save project' : p.view === 'library' ? 'Project library' : 'Share level'}</h2>
+        <button className="icon-button" aria-label="Close dialog" onClick={p.close}>×</button></div>
+      {p.view === 'save' && <form onSubmit={e => { e.preventDefault(); if (name.trim()) p.save(name.trim()); }}>
+        <p>Save this project on this device so you can return to it later.</p>
+        <label className="field">Project name<input value={name} onChange={e => setName(e.target.value)} maxLength={60} required autoFocus/></label>
+        <button className="primary" type="submit">Save project</button>
+      </form>}
+      {p.view === 'library' && <>
+        <p>Projects saved in this browser.</p>
+        <div className="library-list">
+          {!p.projects.length && <div className="empty-library">No saved projects yet. Save a level from the studio to see it here.</div>}
+          {p.projects.map(project => <div className="library-row" key={project.id}>
+            <div><strong>{project.name}</strong><small>{modes.find(m => m.id === project.mode)?.name} · {new Date(project.updated).toLocaleDateString()}</small></div>
+            <button className="secondary" onClick={() => p.load(project)}>Open</button>
+            <button className="text-button" onClick={() => {
+              if (window.confirm(`Delete “${project.name}” from this browser?`)) p.remove(project.id);
+            }}>Delete</button>
+          </div>)}
+        </div>
+        <label className="secondary import-label">Import level file<input type="file" accept=".json,application/json" hidden onChange={e => { void importFile(e.target.files?.[0]); e.target.value=''; }}/></label>
+      </>}
+      {p.view === 'share' && <>
+        <p>Anyone with the link can open the game layout. The original photo is excluded.</p>
+        {p.url.length <= 15000 ? <>
+          <label className="field">Level link<textarea readOnly value={p.url} onFocus={e => e.currentTarget.select()}/></label>
+          <button className="primary" onClick={() => void copy()}>Copy link</button>
+        </> : <p>This level is too large for a link. Download the level file instead.</p>}
+        <button className="secondary download-button" onClick={() => downloadLevel(p.name, p.mode, p.items)}>Download level file</button>
+      </>}
+      {message && <p role="status" className="dialog-message">{message}</p>}
+    </section>
+  </div>;
+}

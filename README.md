@@ -1,35 +1,35 @@
 # Draw & Play
 
-A browser prototype that turns a photographed, color-coded drawing into a playable 2D platform level. Built with React, TypeScript, Vite and Phaser.
+Draw & Play turns paper drawings and on-screen sketches into playable 2D games. The app runs in a mobile or desktop browser using React, TypeScript, Vite and Phaser.
 
 ## Run locally
 
-Install Node.js 20.19+ or 22.12+ (a current LTS release is recommended), then open a terminal in this folder.
+Install a current Node.js LTS release, then run the following from this folder.
 
 ```sh
 npm install
 npm run dev
 ```
 
-Open the local address printed in the terminal. The studio starts with an example drawing. Select **Generate level** to play it.
+Open the local address printed in the terminal. To try a phone on the same Wi-Fi, use the Network address printed by Vite. The hosted version is at [draw-and-play.vercel.app](https://draw-and-play.vercel.app).
 
-## Try your drawing
+## Create a level
 
-Draw on white paper using solid colors.
+1. Choose Platformer, Maze or Racer. Each mode has an example layout.
+2. Upload a photo, use the camera, or select **Draw here** to sketch on the canvas.
+3. Choose Color coded or Pencil shapes and rescan if needed.
+4. Review the detected objects. Select a region to move it, change its type, resize it or delete it. Add missing objects from the object list.
+5. Select **Generate level** to play.
 
-| Color | Object |
-| --- | --- |
-| Blue | Player |
-| Black horizontal rectangle | Platform |
-| Yellow circle | Coin |
-| Red triangle | Hazard |
-| Green flag | Finish |
+For color-coded drawings, use blue for the player, black horizontal rectangles for platforms or walls, yellow for coins, red for hazards and green for the finish. Pencil mode estimates simple shapes from brightness and proportions. Check its results and correct labels as needed.
 
-Upload a photo or use the camera button. On supported phones, the camera button opens the device camera. Desktop browsers may open a file picker instead.
+Platformer uses arrow keys or A/D to move and Space, Up or W to jump. Maze uses arrow keys or WASD to move. Racer uses Up/W to accelerate, Down/S to brake and Left/A or Right/D to steer. Touch controls are shown beneath each game.
 
-The scanner finds connected regions of colored pixels in the browser. Select an object in the list or show regions and select a box on the drawing. Drag the box to reposition it, change its type, delete it, or add a missing object. Select **Generate level** when ready.
+## Projects and sharing
 
-Use the arrow keys or A/D to move, and Space, Up or W to jump. Touch buttons are available below the game. Reach the green flag to finish.
+**Save project** stores the level and drawing in the current browser. Open saved work from **Library**. **Share level** creates a link containing the game layout and name, excluding the original photo. Level files can also be downloaded from the share dialog and imported through the library.
+
+Projects are stored on the device. Clearing browser data removes local projects. There are no cloud accounts or automatic cross-device sync.
 
 ## Verification
 
@@ -39,8 +39,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
-The smoke test starts its own local server and checks the example, object editing, game startup and image scanning. To use an existing Chrome installation, set the `CHROME_PATH` environment variable to its executable path.
+The smoke test starts a local server and checks scanning, drawing, all three game modes, project saving, sharing and a mobile-sized layout. Set `CHROME_PATH` to use an existing Chrome executable.
 
-## Prototype limits
+## Recognition limits
 
-Recognition uses color and connected regions, so shadows, overlapping shapes and faint ink can affect results. Use the editor to correct detections. The level uses a single screen and a fixed platformer mechanic. Projects are held in the current browser session and are not saved after a refresh. Images are processed locally.
+Recognition runs on the device using color segmentation and geometric heuristics. It handles simple, clear drawings best. Complex illustrations, shadows and overlapping shapes may need manual correction. It does not use a trained AI model.

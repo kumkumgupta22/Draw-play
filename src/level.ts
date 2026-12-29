@@ -61,3 +61,58 @@ export function detect(ctx: CanvasRenderingContext2D): Item[] {
   }
   return result.sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 60);
 }
+
+// Recognize simple pencil shapes using local brightness and their proportions.
+// Compact circles are interpreted as the player first, then coins.
+export function detectPencil(ctx: CanvasRenderingContext2D): Item[] {
+  const width = 400, height = 220;
+  const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+  const small = canvas.getContext('2d', { willReadFrequently: true })!;
+  small.drawImage(ctx.canvas, 0, 0, width, height);
+  const data = small.getImageData(0, 0, width, height).data;
+  const gray = new Uint8Array(width*height);
+  const integral = new Float64Array((width+1)*(height+1));
+  for (let y=0; y<height; y++) {
+    let sum=0;
+    for (let x=0; x<width; x++) {
+      const p=y*width+x, v=Math.round(data[p*4]*.299+data[p*4+1]*.587+data[p*4+2]*.114);
+      gray[p]=v; sum+=v; integral[(y+1)*(width+1)+x+1]=integral[y*(width+1)+x+1]+sum;
+    }
+  }
+  const mask = new Uint8Array(width*height), stride=width+1;
+  for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
+    const x1=Math.max(0,x-12), x2=Math.min(width,x+13), y1=Math.max(0,y-12), y2=Math.min(height,y+13);
+    const mean=(integral[y2*stride+x2]-integral[y1*stride+x2]-integral[y2*stride+x1]+integral[y1*stride+x1])/((x2-x1)*(y2-y1));
+    if (gray[y*width+x] < 85 || mean-gray[y*width+x] > 24) mask[y*width+x]=1;
+  }
+  const queue=new Int32Array(width*height), result: Item[]=[];
+  let hasPlayer=false;
+  for (let p=0; p<mask.length; p++) {
+    if (!mask[p]) continue;
+    let head=0, tail=1, x1=width, x2=0, y1=height, y2=0;
+    queue[0]=p; mask[p]=0;
+    while (head<tail) {
+      const n=queue[head++], x=n%width, y=Math.floor(n/width);
+      x1=Math.min(x1,x); x2=Math.max(x2,x); y1=Math.min(y1,y); y2=Math.max(y2,y);
+      for (const m of [x ? n-1 : -1, x<width-1 ? n+1 : -1, n-width, n+width]) {
+        if (m>=0 && m<mask.length && mask[m]) { mask[m]=0; queue[tail++]=m; }
+      }
+    }
+    const w=x2-x1+1, h=y2-y1+1;
+    if (tail<20 || w<4 || h<4 || w*h>width*height*.65) continue;
+    let top=0, bottom=0;
+    for (let n=0; n<tail; n++) {
+      const y=Math.floor(queue[n]/width);
+      if (y<y1+h*.35) top++;
+      if (y>y1+h*.65) bottom++;
+    }
+    let kind: Kind;
+    if (w>h*2) kind='platform';
+    else if (bottom>top*1.55 && h>w*.5) kind='hazard';
+    else if (h>w*1.7) kind='goal';
+    else { kind=hasPlayer ? 'coin' : 'player'; hasPlayer=true; }
+    result.push({ id: result.length+1, kind, x:x1*2, y:y1*2, w:w*2, h:h*2 });
+    if (result.length>=100) break;
+  }
+  return result;
+}
