@@ -3,3 +3,5 @@ dist/
 *.log
 studio-preview.png
 .vscode/settings.json
+
+.vercel
