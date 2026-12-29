@@ -31,6 +31,8 @@ Platformer uses arrow keys or A/D to move and Space, Up or W to jump. Maze uses 
 
 Projects are stored on the device. Clearing browser data removes local projects. Use **Library → Export library** and import the file on another device to transfer saved projects and drawings. There are no cloud accounts or automatic cross-device sync.
 
+**Library → Cloud templates** loads starter levels from the Draw & Play Supabase project. Templates can be opened and saved locally.
+
 ## Verification
 
 ```sh

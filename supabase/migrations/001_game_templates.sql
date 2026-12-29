@@ -1,0 +1,6 @@
+create view public.game_templates as
+select * from (values
+ ('platform-starter', 'Platform starter', 'platformer', '[{"id":1,"kind":"player","x":70,"y":310,"w":30,"h":30},{"id":2,"kind":"platform","x":30,"y":360,"w":730,"h":25},{"id":3,"kind":"platform","x":240,"y":280,"w":145,"h":18},{"id":4,"kind":"coin","x":275,"y":245,"w":22,"h":22},{"id":5,"kind":"hazard","x":420,"y":330,"w":35,"h":30},{"id":6,"kind":"goal","x":700,"y":300,"w":30,"h":60}]'::jsonb),
+ ('maze-starter', 'Maze starter', 'maze', '[{"id":1,"kind":"player","x":55,"y":190,"w":28,"h":28},{"id":2,"kind":"goal","x":710,"y":190,"w":30,"h":30},{"id":3,"kind":"platform","x":180,"y":30,"w":22,"h":270},{"id":4,"kind":"platform","x":380,"y":140,"w":22,"h":270},{"id":5,"kind":"platform","x":570,"y":30,"w":22,"h":270},{"id":6,"kind":"coin","x":270,"y":320,"w":20,"h":20}]'::jsonb),
+ ('race-starter', 'Race starter', 'racer', '[{"id":1,"kind":"player","x":65,"y":330,"w":28,"h":28},{"id":2,"kind":"platform","x":30,"y":32,"w":740,"h":16},{"id":3,"kind":"platform","x":30,"y":392,"w":740,"h":16},{"id":4,"kind":"platform","x":30,"y":48,"w":16,"h":344},{"id":5,"kind":"platform","x":754,"y":48,"w":16,"h":344},{"id":6,"kind":"platform","x":200,"y":160,"w":380,"h":110},{"id":7,"kind":"goal","x":80,"y":74,"w":30,"h":35}]'::jsonb)
+) as templates(id, name, mode, items);

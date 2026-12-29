@@ -27,7 +27,7 @@ function App() {
   const [isExample, setIsExample] = useState(!shared);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [projects, setProjects] = useState<Project[]>(readProjects);
-  const [dialog, setDialog] = useState<'save' | 'library' | 'share' | null>(null);
+  const [dialog, setDialog] = useState<'save' | 'library' | 'share' | 'cloud' | null>(null);
   const [notice, setNotice] = useState('');
   const [scanStyle, setScanStyle] = useState<'color' | 'pencil'>('color');
   const [sketching, setSketching] = useState(false);
@@ -292,7 +292,7 @@ function App() {
     </div>}
     {dialog && <ProjectDialog key={dialog} view={dialog} name={name} mode={mode} items={items}
       url={shareUrl(name, mode, items)} projects={projects} close={() => setDialog(null)}
-      save={saveProject} remove={removeProject} load={p => openLevel(p, p)} imported={level => openLevel(level)} importLibrary={importLibrary}/>}
+      save={saveProject} remove={removeProject} load={p => openLevel(p, p)} imported={level => openLevel(level)} importLibrary={importLibrary} cloud={() => setDialog('cloud')}/>}
     {sketching && <SketchPad close={() => setSketching(false)} apply={useSketch}/>}
   </div>;
 }

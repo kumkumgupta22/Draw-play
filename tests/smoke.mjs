@@ -54,6 +54,13 @@ try {
   await page.getByLabel('Project name').fill('My maze');
   await page.getByRole('dialog').getByRole('button', { name: 'Save project' }).click();
   await page.getByRole('button', { name: 'Library', exact: true }).click();
+  if (process.env.TEST_CLOUD === '1') {
+    await page.getByRole('button', { name: 'Cloud templates' }).click();
+    await page.getByRole('dialog').getByText('Platform starter', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('dialog').getByRole('button', { name: 'Open' }).count(), 3);
+    await page.getByRole('button', { name: 'Close dialog' }).click();
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
+  }
   await page.getByRole('dialog').getByText('My maze', { exact: true }).waitFor();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export library' }).click();
