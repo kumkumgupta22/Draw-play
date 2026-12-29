@@ -166,6 +166,7 @@ kbd { padding: 2px 5px; border: 1px solid #d9d2e4; background: #f5f1fc; border-r
 .library-row .secondary { padding: 6px 9px; }
 .empty-library { padding: 16px; background: #f4f0fa; border-radius: 10px; color: #645b74; font-size: 14px; }
 .import-label { display: inline-flex; cursor: pointer; }
+.library-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .download-button { margin-top: 12px; }
 .dialog-message { color: #4c3696 !important; }
 .sketch-modal { width: min(850px, 100%); max-height: 92vh; overflow-y: auto; }

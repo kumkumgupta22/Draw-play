@@ -3,6 +3,7 @@ import { drawingFor, isMode, type Mode } from './modes';
 
 export type Project = { id: string; name: string; mode: Mode; items: Item[]; image: string; updated: number };
 const KEY = 'draw-play-projects-v1';
+const localImage = /^(data:image\/(png|jpeg|webp|svg\+xml)[;,]|\/sample-drawing\.svg$)/;
 
 export function readProjects(): Project[] {
   try {
@@ -11,7 +12,7 @@ export function readProjects(): Project[] {
     return data.flatMap(p => {
       const level = validateLevel(p);
       if (!level || typeof p.id !== 'string' || typeof p.updated !== 'number') return [];
-      const image = typeof p.image === 'string' && /^(data:image\/(png|jpeg|webp|svg\+xml)[;,]|\/sample-drawing\.svg$)/.test(p.image)
+      const image = typeof p.image === 'string' && localImage.test(p.image)
         ? p.image : drawingFor(level.items);
       return [{ ...level, id: p.id, updated: p.updated, image }];
     });
@@ -54,9 +55,28 @@ export function readShared() {
   } catch { return null; }
 }
 export function downloadLevel(name: string, mode: Mode, items: Item[]) {
-  const blob = new Blob([JSON.stringify({ name, mode, items }, null, 2)], { type: 'application/json' });
+  downloadJson({ name, mode, items }, name.replace(/[^a-z0-9-]+/gi, '-').toLowerCase() || 'level');
+}
+function downloadJson(data: unknown, filename: string) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = (name.replace(/[^a-z0-9-]+/gi, '-').toLowerCase() || 'level') + '.json';
+  a.href = url; a.download = filename + '.json';
   a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+export function downloadLibrary(projects: Project[]) {
+  downloadJson({ format: 'draw-play-library-v1', projects }, 'draw-play-library');
+}
+export function parseLibrary(value: unknown): Project[] | null {
+  if (!value || typeof value !== 'object') return null;
+  const data = value as { format?: unknown; projects?: unknown };
+  if (data.format !== 'draw-play-library-v1' || !Array.isArray(data.projects) || data.projects.length > 100) return null;
+  const projects: Project[] = [];
+  for (const raw of data.projects) {
+    const level = validateLevel(raw);
+    if (!level) return null;
+    const image = typeof raw.image === 'string' && localImage.test(raw.image) ? raw.image : drawingFor(level.items);
+    projects.push({ ...level, image, id: crypto.randomUUID(), updated: Date.now() });
+  }
+  return projects;
 }

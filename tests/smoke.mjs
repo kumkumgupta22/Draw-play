@@ -55,6 +55,10 @@ try {
   await page.getByRole('dialog').getByRole('button', { name: 'Save project' }).click();
   await page.getByRole('button', { name: 'Library', exact: true }).click();
   await page.getByRole('dialog').getByText('My maze', { exact: true }).waitFor();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export library' }).click();
+  const download = await downloadPromise;
+  assert.equal(download.suggestedFilename(), 'draw-play-library.json');
   await page.getByRole('button', { name: 'Open', exact: true }).click();
   await page.getByRole('button', { name: 'Share level' }).click();
   const sharedUrl = await page.getByLabel('Level link').inputValue();
@@ -83,6 +87,21 @@ try {
   await page.mouse.up();
   await page.getByRole('button', { name: 'Use drawing' }).click();
   await page.getByText('Digital sketch', { exact: true }).waitFor();
+  await page.getByLabel('Scan style').selectOption('pencil');
+  const pencil = await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 800; c.height = 440;
+    const ctx = c.getContext('2d'); ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 800, 440);
+    ctx.strokeStyle = 'black'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(90, 100, 28, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeRect(180, 320, 220, 22);
+    ctx.beginPath(); ctx.moveTo(450, 320); ctx.lineTo(475, 275); ctx.lineTo(500, 320); ctx.closePath(); ctx.stroke();
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'pencil.png', mimeType: 'image/png', buffer: Buffer.from(pencil, 'base64') });
+  await page.getByText('pencil.png', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Player 1' }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Platforms 1' }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Hazards 1' }).count(), 1);
   await page.getByRole('button', { name: 'Reset example' }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

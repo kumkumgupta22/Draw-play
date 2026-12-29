@@ -1,3 +1,5 @@
+import { predictShape } from './shape-ai';
+
 export type Kind = 'player' | 'platform' | 'coin' | 'hazard' | 'goal';
 export type Item = { id: number; kind: Kind; x: number; y: number; w: number; h: number };
 export const kinds: Kind[] = ['player', 'platform', 'coin', 'hazard', 'goal'];
@@ -62,8 +64,8 @@ export function detect(ctx: CanvasRenderingContext2D): Item[] {
   return result.sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 60);
 }
 
-// Recognize simple pencil shapes using local brightness and their proportions.
-// Compact circles are interpreted as the player first, then coins.
+// Segment pencil marks and classify their shape with the on-device model.
+// The first circle becomes the player and subsequent circles become coins.
 export function detectPencil(ctx: CanvasRenderingContext2D): Item[] {
   const width = 400, height = 220;
   const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
@@ -106,13 +108,19 @@ export function detectPencil(ctx: CanvasRenderingContext2D): Item[] {
       if (y<y1+h*.35) top++;
       if (y>y1+h*.65) bottom++;
     }
+    const prediction=predictShape(queue,tail,width,x1,y1,x2,y2);
+    let shape=prediction.shape;
+    if (prediction.confidence<.6) {
+      shape=w>h*2 ? 'rectangle' : bottom>top*1.55 && h>w*.5 ? 'triangle' : h>w*1.7 ? 'flag' : 'circle';
+    }
     let kind: Kind;
-    if (w>h*2) kind='platform';
-    else if (bottom>top*1.55 && h>w*.5) kind='hazard';
-    else if (h>w*1.7) kind='goal';
+    if (shape==='rectangle') kind='platform';
+    else if (shape==='triangle') kind='hazard';
+    else if (shape==='flag') kind='goal';
     else { kind=hasPlayer ? 'coin' : 'player'; hasPlayer=true; }
     result.push({ id: result.length+1, kind, x:x1*2, y:y1*2, w:w*2, h:h*2 });
     if (result.length>=100) break;
   }
   return result;
 }
+

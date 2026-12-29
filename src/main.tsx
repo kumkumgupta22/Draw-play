@@ -66,6 +66,11 @@ function App() {
     try { writeProjects(next); setProjects(next); if (projectId === id) setProjectId(null); }
     catch { setNotice('Could not update local storage.'); setDialog(null); }
   }
+  function importLibrary(incoming: Project[]) {
+    const next = [...incoming, ...projects];
+    try { writeProjects(next); setProjects(next); setDialog(null); setNotice(`Imported ${incoming.length} projects.`); }
+    catch { setDialog(null); setNotice('Storage is full. Import fewer projects or remove an old one.'); }
+  }
   function openLevel(level: { name: string; mode: Mode; items: Item[] }, p?: Project) {
     setMode(level.mode); setItems(level.items.map(i => ({ ...i }))); setName(level.name);
     setImage(p?.image ?? drawingFor(level.items)); setFilename(p ? p.name : 'Imported level');
@@ -218,7 +223,7 @@ function App() {
             <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={e => { loadFile(e.target.files?.[0]); e.target.value = ''; }}/>
           </div>
           <div className="scan-options"><label>Scan style <select value={scanStyle} onChange={e => setScanStyle(e.target.value as 'color' | 'pencil')}>
-            <option value="color">Color coded</option><option value="pencil">Pencil shapes</option></select></label>
+            <option value="color">Color coded</option><option value="pencil">AI pencil shapes</option></select></label>
             <button className="text-button" onClick={rescan}>Rescan drawing</button></div>
           {busy && <p role="status">Scanning drawing…</p>}
           {error && <p className="error" role="alert">{error}</p>}
@@ -281,13 +286,13 @@ function App() {
           <li>Review detected objects. Select a region to change its type, drag it to move it, or delete it.</li>
           <li>Choose Platformer, Maze or Racer. Black platforms become walls in top-down games.</li>
           <li>Generate the level. Use the arrow keys or WASD. In Platformer, jump with Space or W.</li>
-          <li>Save projects in your browser or share a link to the layout. Pencil shapes use approximate recognition, so check the detected objects.</li></ol>
+          <li>Save projects in your browser or share a link to the layout. AI pencil recognition works best with simple shapes. Check the detected objects.</li></ol>
         <button className="primary" onClick={() => setGuide(false)}>Got it</button>
       </section>
     </div>}
     {dialog && <ProjectDialog key={dialog} view={dialog} name={name} mode={mode} items={items}
       url={shareUrl(name, mode, items)} projects={projects} close={() => setDialog(null)}
-      save={saveProject} remove={removeProject} load={p => openLevel(p, p)} imported={level => openLevel(level)}/>}
+      save={saveProject} remove={removeProject} load={p => openLevel(p, p)} imported={level => openLevel(level)} importLibrary={importLibrary}/>}
     {sketching && <SketchPad close={() => setSketching(false)} apply={useSketch}/>}
   </div>;
 }

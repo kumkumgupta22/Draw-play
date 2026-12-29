@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { downloadLevel, validateLevel, type Project } from './projects';
+import { downloadLevel, downloadLibrary, parseLibrary, validateLevel, type Project } from './projects';
 import { modes, type Mode } from './modes';
 import type { Item } from './level';
 
@@ -8,6 +8,7 @@ type Props = {
   projects: Project[]; close: () => void; save: (name: string) => void;
   load: (p: Project) => void; remove: (id: string) => void;
   imported: (level: NonNullable<ReturnType<typeof validateLevel>>) => void;
+  importLibrary: (projects: Project[]) => void;
 };
 export function ProjectDialog(p: Props) {
   const [name, setName] = useState(p.name);
@@ -19,7 +20,11 @@ export function ProjectDialog(p: Props) {
   async function importFile(file?: File) {
     if (!file) return;
     try {
-      const level = validateLevel(JSON.parse(await file.text()));
+      if (file.size > 20 * 1024 * 1024) throw new Error('File too large');
+      const data = JSON.parse(await file.text());
+      const library = parseLibrary(data);
+      if (library) { p.importLibrary(library); return; }
+      const level = validateLevel(data);
       if (!level) throw new Error('Invalid level');
       p.imported(level);
     } catch { setMessage('Choose a valid Draw & Play level JSON file.'); }
@@ -45,7 +50,11 @@ export function ProjectDialog(p: Props) {
             }}>Delete</button>
           </div>)}
         </div>
-        <label className="secondary import-label">Import level file<input type="file" accept=".json,application/json" hidden onChange={e => { void importFile(e.target.files?.[0]); e.target.value=''; }}/></label>
+        <div className="library-actions">
+          <label className="secondary import-label">Import file<input type="file" accept=".json,application/json" hidden onChange={e => { void importFile(e.target.files?.[0]); e.target.value=''; }}/></label>
+          <button className="secondary" disabled={!p.projects.length} onClick={() => downloadLibrary(p.projects)}>Export library</button>
+        </div>
+        <p>Transfer your library to another device with an exported file.</p>
       </>}
       {p.view === 'share' && <>
         <p>Anyone with the link can open the game layout. The original photo is excluded.</p>
